@@ -169,7 +169,7 @@
       <div class="wheel-col">
         <div class="stage">
           <div class="pointer"></div>
-          <canvas id="wheel" width="480" height="480"></canvas>
+          <canvas id="wheel" width="620" height="620"></canvas>
           <button id="spinBtn">ÇEVİR</button>
         </div>
         <div class="selbar" id="selbar">Sağdan bir kişi seç.</div>
@@ -215,10 +215,17 @@
 
 <script>
 /* ============ DURUM ============ */
-const LS_KEY = "studyofelek_v1";
+const LS_KEY = "studyofelek_v2";
 const defaultState = {
-  studios: ["Stüdyo A", "Stüdyo B", "Stüdyo C", "Stüdyo D", "Stüdyo E", "Stüdyo F"],
-  people: ["Kişi 1", "Kişi 2", "Kişi 3"],
+  studios: [
+    "Acegames", "Antlerex", "Atreus", "Babil", "Backpack", "Boost", "Fiber",
+    "Giby", "Hotpurpleberry", "Hyperup", "Kaliba", "Twode", "Bytetyper",
+    "Coreplay", "Electra", "Fatcatwithahat", "Flatmind", "Imaginaryworlds",
+    "Internalstudio", "Krafters", "Libra", "Longhorn", "Lostpanda", "Lotus",
+    "Marker", "Mintpop", "Mojo", "Popcore", "Ruff", "Sincapp", "Sixpawns",
+    "Uncosoft", "Volx", "Zinky"
+  ],
+  people: ["Aybars", "Hande", "Ece", "Kaan", "Gökay", "Mert", "Artun"],
   assignments: {},   // { kişi: [stüdyo, ...] }  -> sürükle bırak ile
   draws: []          // [ {person, studio} ]  -> çekiliş geçmişi (sıralı)
 };
@@ -294,7 +301,7 @@ function drawWheel() {
 
   const n = studios.length;
   const arc = (2 * Math.PI) / n;
-  const fontSize = Math.max(11, Math.min(22, 320 / n));
+  const fontSize = Math.max(13, Math.min(26, Math.floor(1.9 * radius / n)));
 
   for (let i = 0; i < n; i++) {
     const start = angle + i * arc;
@@ -314,12 +321,16 @@ function drawWheel() {
     ctx.rotate(Math.PI);             // 180° çevir → yazı dıştan içeri doğru okunur
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff";
     ctx.font = `bold ${fontSize}px 'Segoe UI', sans-serif`;
-    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 4;
     let label = studios[i];
-    const maxLen = Math.max(8, Math.floor(28 - n));
+    const maxLen = Math.max(12, Math.floor(radius / 13));
     if (label.length > maxLen) label = label.slice(0, maxLen - 1) + "…";
+    // okunaklılık: koyu dış hat + beyaz dolgu
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(2.5, fontSize / 5);
+    ctx.strokeStyle = "rgba(0,0,0,.65)";
+    ctx.strokeText(label, 0, 0);
+    ctx.fillStyle = "#fff";
     ctx.fillText(label, 0, 0);
     ctx.restore();
   }
