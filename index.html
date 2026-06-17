@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stüdyofelek</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg1: #2a2150; --bg2: #120d27;
+    --panel: rgba(255,255,255,.06);
+    --panel-border: rgba(255,255,255,.14);
+    --accent: #ffd86b;
+    --accent2: #ff7eb3;
+  }
+  body {
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% -10%, var(--bg1), var(--bg2) 70%);
+    color: #fff;
+    padding: 18px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(26px, 5vw, 44px);
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #7ee8ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  nav { display: flex; gap: 8px; }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 10px;
+    font-weight: 700; transition: transform .08s ease, opacity .15s ease, background .15s;
+  }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .navbtn {
+    padding: 10px 18px; font-size: 15px;
+    background: var(--panel); color: #fff; border: 1px solid var(--panel-border);
+  }
+  .navbtn.active { background: linear-gradient(90deg, var(--accent), #ff9a3c); color: #4a2400; }
+
+  /* ---------- FELEK SAYFASI ---------- */
+  .felek-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 820px) { .felek-layout { grid-template-columns: 1fr; } }
+
+  .wheel-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .stage { position: relative; }
+  canvas { display: block; filter: drop-shadow(0 12px 30px rgba(0,0,0,.55)); max-width: 100%; }
+  .pointer {
+    position: absolute; left: -4px; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 18px solid transparent; border-bottom: 18px solid transparent;
+    border-left: 34px solid #ff3b6b;
+    filter: drop-shadow(3px 0 4px rgba(0,0,0,.5)); z-index: 5;
+  }
+  #spinBtn {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 104px; height: 104px; border-radius: 50%;
+    border: 4px solid #fff;
+    background: radial-gradient(circle at 35% 30%, #ffe27a, #ff9a3c);
+    color: #5a2b00; font-weight: 800; font-size: 17px; letter-spacing: 1px;
+    z-index: 6; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  }
+  #spinBtn:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.06); }
+
+  .selbar { font-size: 16px; opacity: .9; text-align: center; min-height: 22px; }
+  .selbar b { color: var(--accent); }
+  .actions { display: flex; gap: 10px; }
+  .actions button { padding: 11px 20px; font-size: 15px; }
+  .btn-undo { background: #3b5bdb; color: #fff; }
+  .btn-reset { background: #c92a4b; color: #fff; }
+  #result {
+    min-height: 30px; font-size: clamp(17px, 3vw, 24px); font-weight: 700; text-align: center;
+  }
+
+  /* Kişi paneli */
+  .people-panel {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 14px;
+  }
+  .people-panel h2 { font-size: 16px; margin-bottom: 10px; opacity: .85; letter-spacing: 1px; }
+  .person-card {
+    border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 10px; cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .person-card:hover { background: rgba(255,255,255,.05); }
+  .person-card.selected { border-color: var(--accent); background: rgba(255,216,107,.12); }
+  .person-card .pname { font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; }
+  .person-card .pcount { font-size: 12px; opacity: .6; font-weight: 400; }
+  .person-card .drawn { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .drawn span {
+    background: rgba(126,232,255,.18); border: 1px solid rgba(126,232,255,.4);
+    color: #cdf6ff; font-size: 12px; padding: 3px 8px; border-radius: 20px;
+  }
+  .empty-note { opacity: .5; font-size: 13px; padding: 10px; text-align: center; }
+
+  /* ---------- EŞLEŞTİRME SAYFASI ---------- */
+  .match-config {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px;
+  }
+  @media (max-width: 700px) { .match-config { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 14px; margin-bottom: 6px; opacity: .8; }
+  .field textarea {
+    width: 100%; min-height: 120px; resize: vertical;
+    background: rgba(0,0,0,.25); border: 1px solid var(--panel-border);
+    border-radius: 10px; color: #fff; padding: 10px; font-family: inherit; font-size: 14px;
+  }
+  .apply-row { grid-column: 1 / -1; }
+  .btn-apply { background: linear-gradient(90deg, var(--accent), #ff9a3c); color: #4a2400; padding: 11px 24px; font-size: 15px; }
+
+  .match-help { opacity: .7; font-size: 14px; margin-bottom: 12px; }
+  .pool {
+    background: var(--panel); border: 1px dashed var(--panel-border); border-radius: 12px;
+    padding: 12px; min-height: 64px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start;
+  }
+  .pool.dragover, .person-box.dragover { border-color: var(--accent); background: rgba(255,216,107,.1); }
+  .pool-title { width: 100%; font-size: 13px; opacity: .6; margin-bottom: 4px; }
+
+  .person-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .person-box {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; padding: 12px;
+    min-height: 110px;
+  }
+  .person-box h3 { font-size: 15px; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
+  .chip {
+    background: linear-gradient(90deg, #5b4bd6, #7e5bd6); color: #fff;
+    padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: grab;
+    border: 1px solid rgba(255,255,255,.2); user-select: none;
+    touch-action: none;
+  }
+  .chip:active { cursor: grabbing; }
+  .chip.dragging { opacity: .3; }
+  .drag-clone {
+    position: fixed; z-index: 9999; pointer-events: none;
+    opacity: .92; transform: scale(1.06);
+    box-shadow: 0 10px 24px rgba(0,0,0,.5);
+    background: linear-gradient(90deg, #5b4bd6, #7e5bd6); color: #fff;
+    padding: 6px 12px; border-radius: 20px; font-size: 13px;
+    border: 1px solid rgba(255,255,255,.2);
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎡 Stüdyofelek</h1>
+    <nav>
+      <button class="navbtn active" id="navFelek">Felek</button>
+      <button class="navbtn" id="navMatch">Eşleştirme</button>
+    </nav>
+  </header>
+
+  <!-- ===================== FELEK SAYFASI ===================== -->
+  <main id="pageFelek">
+    <div class="felek-layout">
+      <div class="wheel-col">
+        <div class="stage">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="480" height="480"></canvas>
+          <button id="spinBtn">ÇEVİR</button>
+        </div>
+        <div class="selbar" id="selbar">Sağdan bir kişi seç.</div>
+        <div class="actions">
+          <button class="btn-undo" id="undoBtn">↶ Geri Al</button>
+          <button class="btn-reset" id="resetBtn">⟳ Reset</button>
+        </div>
+        <div id="result"></div>
+      </div>
+
+      <aside class="people-panel">
+        <h2>KİŞİLER</h2>
+        <div id="peopleList"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ===================== EŞLEŞTİRME SAYFASI ===================== -->
+  <main id="pageMatch" hidden>
+    <div class="match-config">
+      <div class="field">
+        <label>Stüdyo isimleri (her satıra bir tane veya virgülle ayır)</label>
+        <textarea id="studiosInput" placeholder="Örn:&#10;Stüdyo A, Stüdyo B, Stüdyo C&#10;veya her satıra bir tane"></textarea>
+      </div>
+      <div class="field">
+        <label>Kişi isimleri (her satıra bir tane veya virgülle ayır)</label>
+        <textarea id="peopleInput" placeholder="Örn:&#10;Ahmet, Mehmet, Ayşe&#10;veya her satıra bir tane"></textarea>
+      </div>
+      <div class="apply-row">
+        <button class="btn-apply" id="applyBtn">Listeleri Kaydet</button>
+        <span class="match-help" style="margin-left:12px">(Kaydetmek mevcut çekiliş sonuçlarını sıfırlar)</span>
+      </div>
+    </div>
+
+    <p class="match-help">Aşağıdaki stüdyoları sürükleyip her kişinin kutusuna bırak. Bir kişiye atadığın stüdyolar, o kişi için çark çevrildiğinde çıkabilecek olanlardır.</p>
+
+    <div class="pool" id="pool" data-drop="__pool__">
+      <div class="pool-title">Atanmamış stüdyolar</div>
+    </div>
+
+    <div class="person-boxes" id="personBoxes"></div>
+  </main>
+
+<script>
+/* ============ DURUM ============ */
+const LS_KEY = "studyofelek_v1";
+const defaultState = {
+  studios: ["Stüdyo A", "Stüdyo B", "Stüdyo C", "Stüdyo D", "Stüdyo E", "Stüdyo F"],
+  people: ["Kişi 1", "Kişi 2", "Kişi 3"],
+  assignments: {},   // { kişi: [stüdyo, ...] }  -> sürükle bırak ile
+  draws: []          // [ {person, studio} ]  -> çekiliş geçmişi (sıralı)
+};
+
+let state = load();
+let selectedPerson = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return Object.assign({}, defaultState, JSON.parse(raw));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultState));
+}
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* Yardımcılar */
+function drawnSet() { return new Set(state.draws.map(d => d.studio)); }
+function wheelStudios() {
+  const drawn = drawnSet();
+  return state.studios.filter(s => !drawn.has(s));
+}
+function assignedStudioOwner(studio) {
+  for (const p of state.people) {
+    if ((state.assignments[p] || []).includes(studio)) return p;
+  }
+  return null;
+}
+
+/* ============ NAVİGASYON ============ */
+const pageFelek = document.getElementById("pageFelek");
+const pageMatch = document.getElementById("pageMatch");
+const navFelek = document.getElementById("navFelek");
+const navMatch = document.getElementById("navMatch");
+
+navFelek.addEventListener("click", () => switchPage("felek"));
+navMatch.addEventListener("click", () => switchPage("match"));
+
+function switchPage(page) {
+  const felek = page === "felek";
+  pageFelek.hidden = !felek;
+  pageMatch.hidden = felek;
+  navFelek.classList.toggle("active", felek);
+  navMatch.classList.toggle("active", !felek);
+  if (felek) { drawWheel(); renderPeople(); }
+  else { renderMatchPage(); }
+}
+
+/* ============ FELEK ÇİZİMİ ============ */
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const cx = canvas.width / 2, cy = canvas.height / 2;
+const radius = canvas.width / 2 - 8;
+let angle = 0;
+let spinning = false;
+
+function segColor(i, n) {
+  const hue = Math.round((360 / n) * i);
+  return `hsl(${hue} 65% 48%)`;
+}
+
+function drawWheel() {
+  const studios = wheelStudios();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (studios.length === 0) {
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 2*Math.PI);
+    ctx.fillStyle = "#2c2747"; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "20px 'Segoe UI'";
+    ctx.textAlign = "center"; ctx.fillText("Felek boş", cx, cy);
+    return;
+  }
+
+  const n = studios.length;
+  const arc = (2 * Math.PI) / n;
+  const fontSize = Math.max(11, Math.min(22, 320 / n));
+
+  for (let i = 0; i < n; i++) {
+    const start = angle + i * arc;
+    const end = start + arc;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = segColor(i, n);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + arc / 2);     // +x ekseni dışa (çevreye) bakar
+    ctx.translate(radius - 14, 0);   // çevre noktasına git
+    ctx.rotate(Math.PI);             // 180° çevir → yazı dıştan içeri doğru okunur
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.font = `bold ${fontSize}px 'Segoe UI', sans-serif`;
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 4;
+    let label = studios[i];
+    const maxLen = Math.max(8, Math.floor(28 - n));
+    if (label.length > maxLen) label = label.slice(0, maxLen - 1) + "…";
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 2*Math.PI);
+  ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; ctx.stroke();
+}
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+/* ============ ÇEVİRME ============ */
+const spinBtn = document.getElementById("spinBtn");
+const resultEl = document.getElementById("result");
+const selbar = document.getElementById("selbar");
+
+spinBtn.addEventListener("click", spin);
+
+function spin() {
+  if (spinning) return;
+  if (!selectedPerson) { resultEl.textContent = "Önce sağdan bir kişi seç!"; return; }
+
+  const studios = wheelStudios();
+  const drawn = drawnSet();
+  // Bu kişiye atanmış ve henüz çıkmamış stüdyolar
+  const candidates = (state.assignments[selectedPerson] || [])
+    .filter(s => state.studios.includes(s) && !drawn.has(s));
+
+  if (candidates.length === 0) {
+    resultEl.textContent = `"${selectedPerson}" için atanmış (çıkmamış) stüdyo yok. Eşleştirme sayfasından ekle.`;
+    return;
+  }
+
+  const chosenStudio = candidates[Math.floor(Math.random() * candidates.length)];
+  const chosenIndex = studios.indexOf(chosenStudio); // çarktaki konumu
+
+  spinning = true; spinBtn.disabled = true; resultEl.textContent = "Dönüyor...";
+
+  const n = studios.length;
+  const arc = (2 * Math.PI) / n;
+  // Hedef: seçilen dilimin merkezi soldaki ibreye (PI = saat 9 yönü) gelsin
+  const targetMod = norm(Math.PI - chosenIndex * arc - arc / 2);
+  const currentMod = norm(angle);
+  let delta = currentMod - targetMod;   // saat yönünün tersine dönüş için
+  if (delta < 0) delta += 2 * Math.PI;
+
+  const turns = 5 + Math.floor(Math.random() * 4);
+  const totalRotation = turns * 2 * Math.PI + delta;
+  const startAngle = angle;
+  const duration = 4200 + Math.random() * 900;
+  let startTime = null;
+
+  function frame(now) {
+    if (startTime === null) startTime = now;
+    const t = Math.min((now - startTime) / duration, 1);
+    angle = startAngle - totalRotation * easeOutCubic(t);
+    drawWheel();
+    if (t < 1) requestAnimationFrame(frame);
+    else finishSpin(chosenStudio);
+  }
+  requestAnimationFrame(frame);
+}
+
+function norm(a) { a %= 2 * Math.PI; if (a < 0) a += 2 * Math.PI; return a; }
+
+function finishSpin(studio) {
+  spinning = false; spinBtn.disabled = false;
+  state.draws.push({ person: selectedPerson, studio });
+  save();
+  resultEl.textContent = `🎉 ${selectedPerson} → ${studio}`;
+  drawWheel();      // stüdyo artık felekten çıktı
+  renderPeople();   // kişinin altına yazıldı
+}
+
+/* ============ GERİ AL / RESET ============ */
+document.getElementById("undoBtn").addEventListener("click", () => {
+  if (spinning || state.draws.length === 0) return;
+  const last = state.draws.pop();
+  save();
+  resultEl.textContent = `↶ Geri alındı: ${last.person} → ${last.studio}`;
+  drawWheel(); renderPeople();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (spinning) return;
+  if (state.draws.length && !confirm("Tüm çekiliş sonuçları silinsin mi?")) return;
+  state.draws = [];
+  save();
+  resultEl.textContent = "Sıfırlandı.";
+  drawWheel(); renderPeople();
+});
+
+/* ============ KİŞİ PANELİ ============ */
+const peopleList = document.getElementById("peopleList");
+
+function renderPeople() {
+  peopleList.innerHTML = "";
+  if (state.people.length === 0) {
+    peopleList.innerHTML = '<div class="empty-note">Eşleştirme sayfasından kişi ekle.</div>';
+    return;
+  }
+  state.people.forEach(person => {
+    const card = document.createElement("div");
+    card.className = "person-card" + (person === selectedPerson ? " selected" : "");
+    const drawn = state.draws.filter(d => d.person === person).map(d => d.studio);
+    const assignedTotal = (state.assignments[person] || []).length;
+
+    const header = document.createElement("div");
+    header.className = "pname";
+    header.innerHTML = `<span>${escapeHtml(person)}</span><span class="pcount">${drawn.length}/${assignedTotal}</span>`;
+    card.appendChild(header);
+
+    const drawnDiv = document.createElement("div");
+    drawnDiv.className = "drawn";
+    drawn.forEach(s => {
+      const chip = document.createElement("span");
+      chip.textContent = s;
+      drawnDiv.appendChild(chip);
+    });
+    card.appendChild(drawnDiv);
+
+    card.addEventListener("click", () => {
+      selectedPerson = person;
+      updateSelbar();
+      renderPeople();
+    });
+    peopleList.appendChild(card);
+  });
+  updateSelbar();
+}
+
+function updateSelbar() {
+  selbar.innerHTML = selectedPerson
+    ? `Seçili kişi: <b>${escapeHtml(selectedPerson)}</b>`
+    : "Sağdan bir kişi seç.";
+}
+
+/* ============ EŞLEŞTİRME SAYFASI ============ */
+const studiosInput = document.getElementById("studiosInput");
+const peopleInput = document.getElementById("peopleInput");
+const pool = document.getElementById("pool");
+const personBoxes = document.getElementById("personBoxes");
+
+document.getElementById("applyBtn").addEventListener("click", () => {
+  const newStudios = parseLines(studiosInput.value);
+  const newPeople = parseLines(peopleInput.value);
+  if (newStudios.length === 0) { alert("En az bir stüdyo gir."); return; }
+  if (newPeople.length === 0) { alert("En az bir kişi gir."); return; }
+
+  state.studios = newStudios;
+  state.people = newPeople;
+  // atamaları geçerli stüdyo/kişiye göre temizle
+  const clean = {};
+  newPeople.forEach(p => {
+    clean[p] = (state.assignments[p] || []).filter(s => newStudios.includes(s));
+  });
+  state.assignments = clean;
+  state.draws = [];                  // listeler değişti -> sonuçları sıfırla
+  if (!newPeople.includes(selectedPerson)) selectedPerson = null;
+  save();
+  renderMatchPage();
+  alert("Kaydedildi.");
+});
+
+function renderMatchPage() {
+  studiosInput.value = state.studios.join("\n");
+  peopleInput.value = state.people.join("\n");
+
+  // Atanmamış stüdyolar
+  pool.dataset.drop = "__pool__";
+  pool.querySelectorAll(".chip").forEach(c => c.remove());
+  const unassigned = state.studios.filter(s => !assignedStudioOwner(s));
+  unassigned.forEach(s => pool.appendChild(makeChip(s)));
+
+  // Kişi kutuları
+  personBoxes.innerHTML = "";
+  state.people.forEach(person => {
+    const box = document.createElement("div");
+    box.className = "person-box";
+    box.dataset.drop = person;
+    const h = document.createElement("h3");
+    h.textContent = person;
+    box.appendChild(h);
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    (state.assignments[person] || []).forEach(s => chips.appendChild(makeChip(s)));
+    box.appendChild(chips);
+    personBoxes.appendChild(box);
+  });
+}
+
+function makeChip(studio) {
+  const chip = document.createElement("div");
+  chip.className = "chip";
+  chip.textContent = studio;
+  chip.dataset.studio = studio;
+  chip.addEventListener("pointerdown", startDrag);
+  return chip;
+}
+
+/* Pointer tabanlı sürükle-bırak (fare + dokunmatik, her ortamda çalışır) */
+let dnd = null;
+
+function startDrag(e) {
+  if (e.button > 0) return;            // sadece sol tık / dokunma
+  e.preventDefault();
+  const chip = e.currentTarget;
+  const rect = chip.getBoundingClientRect();
+  const clone = document.createElement("div");
+  clone.className = "drag-clone";
+  clone.textContent = chip.dataset.studio;
+  clone.style.width = rect.width + "px";
+  document.body.appendChild(clone);
+  chip.classList.add("dragging");
+
+  dnd = {
+    studio: chip.dataset.studio,
+    chip, clone,
+    offsetX: e.clientX - rect.left,
+    offsetY: e.clientY - rect.top
+  };
+  positionClone(e.clientX, e.clientY);
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd);
+  window.addEventListener("pointercancel", onDragEnd);
+}
+
+function positionClone(x, y) {
+  dnd.clone.style.left = (x - dnd.offsetX) + "px";
+  dnd.clone.style.top  = (y - dnd.offsetY) + "px";
+}
+
+function dropTargetAt(x, y) {
+  dnd.clone.style.display = "none";              // kopya hedefi gölgelemesin
+  const el = document.elementFromPoint(x, y);
+  dnd.clone.style.display = "";
+  return el ? el.closest("[data-drop]") : null;
+}
+
+function clearDragover() {
+  document.querySelectorAll("[data-drop].dragover").forEach(el => el.classList.remove("dragover"));
+}
+
+function onDragMove(e) {
+  if (!dnd) return;
+  positionClone(e.clientX, e.clientY);
+  const target = dropTargetAt(e.clientX, e.clientY);
+  clearDragover();
+  if (target) target.classList.add("dragover");
+}
+
+function onDragEnd(e) {
+  if (!dnd) return;
+  const target = dropTargetAt(e.clientX, e.clientY);
+  const studio = dnd.studio;
+  dnd.clone.remove();
+  dnd.chip.classList.remove("dragging");
+  clearDragover();
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragEnd);
+  dnd = null;
+  if (target) moveStudio(studio, target.dataset.drop);
+}
+
+function moveStudio(studio, newOwner) {
+  // eski sahibinden çıkar
+  const prev = assignedStudioOwner(studio);
+  if (prev) state.assignments[prev] = state.assignments[prev].filter(s => s !== studio);
+  // yeni sahibe ekle (pool ise hiçbir kişiye atanmaz)
+  if (newOwner !== "__pool__") {
+    if (!state.assignments[newOwner]) state.assignments[newOwner] = [];
+    if (!state.assignments[newOwner].includes(studio)) state.assignments[newOwner].push(studio);
+  }
+  save();
+  renderMatchPage();
+}
+
+/* ============ ORTAK YARDIMCILAR ============ */
+function parseLines(text) {
+  return text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)  // satır sonu veya virgül
+    .filter((v, i, a) => a.indexOf(v) === i); // tekrarları at
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ============ BAŞLAT ============ */
+drawWheel();
+renderPeople();
+</script>
+</body>
+</html>
